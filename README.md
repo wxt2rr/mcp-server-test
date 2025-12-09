@@ -48,10 +48,24 @@ node dist/index.js http
 
 ## 部署
 
-### 为什么不推荐直接部署到 Vercel Serverless？
-Vercel Serverless Functions 是无状态的，且执行时间有限。MCP 的 Streamable HTTP 依赖于 Server-Sent Events (SSE) 保持长连接，且需要服务器在内存中维护会话状态（用于关联 SSE 连接和后续的 POST 请求）。这与 Serverless 架构天然不兼容。
+### ⚠️ 关于 Vercel 部署的重要警告
 
-### 推荐部署方式：Docker / Render / Railway
+虽然本项目已配置了 `vercel.json` 以支持部署，但 **强烈不推荐** 将此 MCP 服务器部署到 Vercel Serverless Functions。
+
+**原因：**
+1.  **无状态问题**：MCP 协议依赖内存状态来关联 SSE 连接和 POST 请求。Vercel 的 Serverless 环境可能会将请求分发到不同的实例，导致“找不到会话”的错误。
+2.  **连接超时**：MCP 需要长连接 (SSE)。Vercel 函数有执行时间限制（通常 10-60 秒），超时后会强制断开连接。
+
+**如果您执意尝试 Vercel：**
+1.  本项目已包含 `vercel.json` 配置。
+2.  在 Vercel 仪表盘中导入项目。
+3.  确保 `Framework Preset` 设置为 `Other`。
+4.  Build Command: `npm run build`
+5.  Output Directory: `dist` (或者留空)
+
+---
+
+### ✅ 推荐部署方式：Docker / Render / Railway
 
 推荐将服务器作为长运行的容器应用部署。
 
@@ -73,6 +87,39 @@ Vercel Serverless Functions 是无状态的，且执行时间有限。MCP 的 St
 2. 在 Render/Railway 等平台上创建一个新的 "Web Service"。
 3. 平台会自动检测 `package.json` 和 `Dockerfile`。
 4. 确保启动命令为 `npm start`（默认已配置）。
+
+## 部署后如何请求接口
+
+部署完成后（假设域名为 `https://your-app.vercel.app`），您的 MCP Endpoint 地址将是：
+`https://your-app.vercel.app/mcp`
+
+### 1. 使用测试客户端
+
+您可以使用本项目提供的测试客户端进行连接测试：
+
+```bash
+# 格式：node dist/test-client.js http <YOUR_DEPLOYED_URL>
+node dist/test-client.js http https://your-app.vercel.app/mcp
+```
+
+### 2. 集成到 Claude Desktop / Trae
+
+如果您的客户端支持 SSE 连接，配置如下：
+
+```json
+{
+  "mcpServers": {
+    "math-server": {
+      "command": "node",
+      "args": ["path/to/dist/index.js", "http"], 
+      "env": {
+        "PORT": "3000"
+      }
+    }
+  }
+}
+```
+*注意：目前大多数 MCP 客户端（如 Claude Desktop）主要支持 Stdio 模式，对 HTTP/SSE 的支持可能需要特定的配置或适配器。*
 
 ## 工具 (Tools)
 

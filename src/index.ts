@@ -5,7 +5,9 @@ import { createMcpServer } from "./server.js";
 import { randomUUID } from "node:crypto";
 
 const args = process.argv.slice(2);
-const mode = args.includes("http") ? "http" : "stdio";
+// Vercel sets the VERCEL environment variable to '1'
+const isVercel = process.env.VERCEL === '1';
+const mode = (isVercel || args.includes("http")) ? "http" : "stdio";
 
 if (mode === "http") {
   const app = express();

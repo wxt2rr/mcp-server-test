@@ -2,9 +2,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-async function testHttp() {
-  console.log("Testing HTTP Transport...");
-  const transport = new StreamableHTTPClientTransport(new URL("http://localhost:3000/mcp"));
+async function testHttp(baseUrl: string) {
+  console.log(`Testing HTTP Transport at ${baseUrl}...`);
+  const transport = new StreamableHTTPClientTransport(new URL(baseUrl));
   const client = new Client({
     name: "test-client",
     version: "1.0.0",
@@ -59,11 +59,12 @@ async function testStdio() {
 }
 
 const mode = process.argv[2];
+const url = process.argv[3] || "http://localhost:3000/mcp";
 
 if (mode === "http") {
-  testHttp().catch(console.error);
+  testHttp(url).catch(console.error);
 } else if (mode === "stdio") {
   testStdio().catch(console.error);
 } else {
-  console.log("Usage: node test-client.js [http|stdio]");
+  console.log("Usage: node test-client.js [http <url>|stdio]");
 }
